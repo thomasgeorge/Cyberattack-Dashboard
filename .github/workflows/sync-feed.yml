@@ -1,0 +1,39 @@
+name: Sync public dashboard feed
+on:
+  schedule:
+    - cron: '27 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: sync-dashboard-feed
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate and copy newer published revisions
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 45 https://daily-cyberattack-brief.verdantserval1.chatgpt.site/feed.json -o "$RUNNER_TEMP/latest.json"
+          python3 - <<'PY'
+          import json, os, pathlib
+          target = pathlib.Path("feed.json")
+          source = pathlib.Path(os.environ["RUNNER_TEMP"]) / "latest.json"
+          old, new = map(json.loads, (target.read_bytes(), source.read_bytes()))
+          if new["revision"] <= old["revision"]:
+              quit()
+          def ids(data):
+              return [item["id"] for edition in data["editions"] for item in edition["items"]]
+          reports = ids(new)
+          if len(set(reports)) != len(reports) or not set(ids(old)).issubset(reports) or len(new["incidents"]) < len(old["incidents"]):
+              raise ValueError("Feed history validation failed")
+          target.write_bytes(source.read_bytes())
+          PY
+          git diff --quiet -- feed.json && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add feed.json
+          git commit -m 'Sync published dashboard reports'
+          git push origin HEAD:main

@@ -187,7 +187,7 @@ window.onhashchange=()=>{render();scrollTo(0,0)}
 async function refresh(){
  if($('refresh').disabled)return
  $('refresh').disabled=true;$('refresh').textContent='Checking…'
- try{const res=await fetch('https://daily-cyberattack-brief.verdantserval1.chatgpt.site/feed.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error()
+ try{const res=await fetch('https://raw.githubusercontent.com/thomasgeorge/Cyberattack-Dashboard/main/feed.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error()
  const d=await res.json();if(revision!==d.revision||!rows.length)use(d)
  $('notice').textContent=''
  }catch{$('notice').textContent=rows.length?'Refresh failed. Showing the last available reports.':'Unable to load reports. Select Refresh to retry.'}
